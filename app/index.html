@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth Budget — Household Budget</title>
+<meta name="description" content="Hearth Budget is a household budget site: track income and spending, set category budgets, watch recurring bills, save toward goals, and read monthly reports. All data stays in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e4d3b'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='%23d9a441'%3E%E2%8C%82%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">&#8962;</span>
+    <div>
+      <h1>Hearth Budget</h1>
+      <p class="tagline">A calm place for household money</p>
+    </div>
+  </div>
+  <nav class="mainnav" aria-label="Main pages">
+    <a href="#/dashboard" data-route="dashboard">Dashboard</a>
+    <a href="#/transactions" data-route="transactions">Transactions</a>
+    <a href="#/budgets" data-route="budgets">Budgets</a>
+    <a href="#/bills" data-route="bills">Bills</a>
+    <a href="#/goals" data-route="goals">Goals</a>
+    <a href="#/reports" data-route="reports">Reports</a>
+  </nav>
+  <div class="month-switch" aria-label="Viewed month">
+    <button id="btn-prev-month" type="button" title="Previous month">&#8249;</button>
+    <span id="month-label">November 2026</span>
+    <button id="btn-next-month" type="button" title="Next month">&#8250;</button>
+  </div>
+  <div class="data-tools">
+    <button id="btn-export" type="button">Export JSON</button>
+    <button id="btn-import" type="button">Import JSON</button>
+    <input id="file-import" type="file" accept=".json,application/json" hidden>
+    <button id="btn-reset" type="button" class="danger">Reset data</button>
+  </div>
+</header>
+
+<main>
+  <!-- Dashboard -->
+  <section class="page" id="page-dashboard">
+    <h2>Dashboard <span class="page-month" id="dash-month"></span></h2>
+    <p class="lede">Your household money this month, at a glance. Every figure below comes from the same transactions, budgets, bills and goals.</p>
+    <div class="cards">
+      <article class="card income">
+        <h3>Income</h3>
+        <p class="big" id="dash-income">$0.00</p>
+        <p class="sub" id="dash-income-note"></p>
+      </article>
+      <article class="card expense">
+        <h3>Spending</h3>
+        <p class="big" id="dash-expense">$0.00</p>
+        <p class="sub" id="dash-expense-note"></p>
+      </article>
+      <article class="card remaining">
+        <h3>Left over</h3>
+        <p class="big" id="dash-remaining">$0.00</p>
+        <p class="sub" id="dash-remaining-note"></p>
+      </article>
+      <article class="card saving">
+        <h3>Saved this month</h3>
+        <p class="big" id="dash-saved">$0.00</p>
+        <p class="sub" id="dash-saved-note"></p>
+      </article>
+    </div>
+    <p class="empty-note" id="dash-empty" hidden>No transactions in this month yet. Add your first one on the Transactions page.</p>
+    <div class="grid-two">
+      <article class="panel">
+        <h3>Spending by category</h3>
+        <p class="panel-sub">Where this month&rsquo;s money went.</p>
+        <div id="chart-cat" class="chart" role="img" aria-label="Bar chart of spending by category"></div>
+      </article>
+      <article class="panel">
+        <h3>Income vs spending</h3>
+        <p class="panel-sub">Money in against money out, this month.</p>
+        <div id="chart-flow" class="chart" role="img" aria-label="Bar chart comparing income and spending"></div>
+      </article>
+    </div>
+    <div class="grid-two">
+      <article class="panel">
+        <h3>Recent transactions</h3>
+        <ul class="mini-list" id="dash-recent"></ul>
+        <p><a class="button-link" href="#/transactions">See all transactions &rarr;</a></p>
+      </article>
+      <article class="panel">
+        <h3>Bills due this month</h3>
+        <ul class="mini-list" id="dash-bills"></ul>
+        <p><a class="button-link" href="#/bills">Manage bills &rarr;</a></p>
+      </article>
+    </div>
+    <article class="panel">
+      <h3>Savings goals</h3>
+      <div id="dash-goals" class="goal-strip"></div>
+      <p><a class="button-link" href="#/goals">See all goals &rarr;</a></p>
+    </article>
+  </section>
+
+  <!-- Transactions -->
+  <section class="page" id="page-transactions" hidden>
+    <h2>Transactions <span class="page-month" id="tx-month"></span></h2>
+    <p class="lede">Every dollar in and out. Add, edit or delete entries; the dashboard, budgets and reports all update from this same list.</p>
+    <form id="tx-form" class="form-card">
+      <h3 id="tx-form-title">Add a transaction</h3>
+      <div class="form-row">
+        <label>Date <input id="tx-date" type="date" required></label>
+        <label>Description <input id="tx-desc" type="text" placeholder="e.g. Weekly groceries at Market" maxlength="80" required></label>
+      </div>
+      <div class="form-row">
+        <label>Category
+          <select id="tx-cat"></select>
+        </label>
+        <label>Amount ($) <input id="tx-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+        <label>Type
+          <select id="tx-type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button id="tx-submit" type="submit">Add transaction</button>
+        <button id="tx-cancel" type="button" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <div class="filters">
+      <label>Show
+        <select id="flt-type">
+          <option value="all">All types</option>
+          <option value="income">Income only</option>
+          <option value="expense">Expenses only</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="flt-cat"></select>
+      </label>
+      <label>Search <input id="flt-search" type="search" placeholder="Search descriptions"></label>
+      <button id="btn-clear-filters" type="button">Clear filters</button>
+    </div>
+    <p class="list-meta"><span id="tx-count"></span> &middot; <span id="tx-total"></span></p>
+    <div class="table-wrap">
+      <table id="tx-table">
+        <thead>
+          <tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="num">Amount</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="tx-rows"></tbody>
+      </table>
+    </div>
+    <p class="empty-note" id="tx-empty" hidden>No transactions match these filters.</p>
+  </section>
+
+  <!-- Budgets -->
+  <section class="page" id="page-budgets" hidden>
+    <h2>Budgets <span class="page-month" id="budget-month"></span></h2>
+    <p class="lede">A monthly limit for each spending category. Change a limit and save it — the progress bars and the dashboard follow the same numbers.</p>
+    <p class="list-meta" id="budget-total"></p>
+    <div id="budget-list" class="budget-list"></div>
+  </section>
+
+  <!-- Bills -->
+  <section class="page" id="page-bills" hidden>
+    <h2>Recurring bills <span class="page-month" id="bill-month"></span></h2>
+    <p class="lede">The bills that come back every month, with their due day and whether this month&rsquo;s payment is done.</p>
+    <form id="bill-form" class="form-card">
+      <h3>Add a recurring bill</h3>
+      <div class="form-row">
+        <label>Bill name <input id="bill-name" type="text" placeholder="e.g. Internet" maxlength="60" required></label>
+        <label>Amount ($) <input id="bill-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+        <label>Due day <input id="bill-day" type="number" min="1" max="31" value="1" required></label>
+        <label>Category
+          <select id="bill-cat"></select>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Add bill</button>
+      </div>
+    </form>
+    <p class="list-meta" id="bill-summary"></p>
+    <ul class="bill-list" id="bill-list"></ul>
+  </section>
+
+  <!-- Goals -->
+  <section class="page" id="page-goals" hidden>
+    <h2>Savings goals</h2>
+    <p class="lede">What the household is saving toward. Add money to a goal as you set it aside, and watch the bar fill.</p>
+    <form id="goal-form" class="form-card">
+      <h3>Start a new goal</h3>
+      <div class="form-row">
+        <label>Goal name <input id="goal-name" type="text" placeholder="e.g. New washing machine" maxlength="60" required></label>
+        <label>Target amount ($) <input id="goal-target" type="number" min="1" step="0.01" placeholder="0.00" required></label>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Add goal</button>
+      </div>
+    </form>
+    <p class="list-meta" id="goal-summary"></p>
+    <div id="goal-list" class="goal-list"></div>
+  </section>
+
+  <!-- Reports -->
+  <section class="page" id="page-reports" hidden>
+    <h2>Reports</h2>
+    <p class="lede">Six months of household money, side by side, so trends are easy to spot.</p>
+    <div class="grid-two">
+      <article class="panel">
+        <h3>Income vs spending, last 6 months</h3>
+        <div id="report-trend" class="chart" role="img" aria-label="Bar chart of income versus spending over the last six months"></div>
+      </article>
+      <article class="panel">
+        <h3>Biggest spending category</h3>
+        <p class="big" id="report-biggest">—</p>
+        <p class="sub" id="report-biggest-note"></p>
+        <h3>Top expenses this month</h3>
+        <ol class="mini-list numbered" id="report-top"></ol>
+      </article>
+    </div>
+    <article class="panel">
+      <h3>Month by month</h3>
+      <div class="table-wrap">
+        <table id="report-table">
+          <thead>
+            <tr><th>Month</th><th class="num">Income</th><th class="num">Spending</th><th class="num">Left over</th><th class="num">Savings rate</th></tr>
+          </thead>
+          <tbody id="report-rows"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Hearth Budget keeps every number in your browser&rsquo;s local storage — nothing is sent anywhere. Export a JSON backup any time from the buttons above.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

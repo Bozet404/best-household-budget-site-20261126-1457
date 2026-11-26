@@ -1,0 +1,5 @@
+# Hearth Budget — files that are generated locally, never committed.
+out/
+node_modules/
+.DS_Store
+*.log
